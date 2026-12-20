@@ -1,0 +1,36 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+  functions = "netlify/functions"
+
+[dev]
+  command = "npm run dev"
+  targetPort = 5173
+  port = 8888
+  autoLaunch = false
+
+# Proxy /api/ddf-listings to the server-side CREA DDF Netlify Function
+[[redirects]]
+  from = "/api/ddf-listings"
+  to = "/.netlify/functions/ddf-listings"
+  status = 200
+  force = true
+
+# SPA fallback for client-side routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/api/ddf-listings"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Cache-Control = "public, s-maxage=1800, stale-while-revalidate=3600"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
