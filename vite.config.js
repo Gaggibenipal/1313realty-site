@@ -20,9 +20,12 @@ function netlifyDdfDevPlugin(mode) {
 
       server.middlewares.use('/api/ddf-listings', async (req, res) => {
         try {
+          const parsedUrl = new URL(req.url || '/', 'http://localhost');
+          const queryStringParameters = Object.fromEntries(parsedUrl.searchParams.entries());
           const result = await ddfListingsHandler({
             httpMethod: req.method || 'GET',
             headers: req.headers || {},
+            queryStringParameters,
           });
           res.statusCode = result.statusCode || 200;
           if (result.headers) {

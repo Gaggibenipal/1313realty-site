@@ -7,7 +7,6 @@ import PropertyCard from './components/PropertyCard';
 import PropertyDrawer from './components/PropertyDrawer';
 import LeadModal from './components/LeadModal';
 import NeighborhoodQuiz from './components/NeighborhoodQuiz';
-import AdvisorSection from './components/AdvisorSection';
 import MortgageCalculator from './components/MortgageCalculator';
 import ComplianceFooter from './components/ComplianceFooter';
 import { buildSphereNodes } from './utils/sphereData';
@@ -37,6 +36,8 @@ function formatTimestamp(isoString) {
 
 export default function App() {
   const [listings, setListings] = useState([]);
+  const [searchResults, setSearchResults] = useState(null);
+  const [searchingLive, setSearchingLive] = useState(false);
   const [lastUpdated, setLastUpdated] = useState('');
   const [feedSource, setFeedSource] = useState('mock');
   const [feedWarning, setFeedWarning] = useState('');
@@ -98,6 +99,33 @@ export default function App() {
     fetchListings();
   }, [fetchListings]);
 
+  // Live server-side CREA DDF® search so searching ANY Edmonton neighborhood (e.g. "Allard") hits full MLS® inventory
+  useEffect(() => {
+    const q = filters.query.trim();
+    if (q.length < 2) {
+      setSearchResults(null);
+      setSearchingLive(false);
+      return undefined;
+    }
+
+    const timer = setTimeout(async () => {
+      setSearchingLive(true);
+      try {
+        const res = await fetch(`/api/ddf-listings?q=${encodeURIComponent(q)}`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setSearchResults(Array.isArray(data.listings) ? data.listings : []);
+      } catch (err) {
+        console.error('[1313 Realty] Live search error:', err);
+        setSearchResults(null);
+      } finally {
+        setSearchingLive(false);
+      }
+    }, 380);
+
+    return () => clearTimeout(timer);
+  }, [filters.query]);
+
   // Deep-link support: opening /?mls=E4410281 opens that exact listing drawer automatically
   useEffect(() => {
     if (listings.length === 0) return;
@@ -149,9 +177,9 @@ export default function App() {
     handleOpenLead(`Tour My Shortlist (${favorites.length} Homes)`, summaryProperty);
   };
 
-  // Dynamically generate Fibonacci 3D sphere nodes straight from live DDF® listings
+  // Dynamically generate evenly-spaced 3D sphere nodes straight from live Edmonton listings
   const sphereNodes = useMemo(
-    () => buildSphereNodes(listings, sphereLens, 10),
+    () => buildSphereNodes(listings, sphereLens, 12),
     [listings, sphereLens],
   );
 
@@ -175,9 +203,14 @@ export default function App() {
     return Array.from(set).sort();
   }, [listings]);
 
-  // Instant front-end filtering across all fields
+  // Instant front-end filtering (uses full live server-side searchResults when typing a query)
   const filteredListings = useMemo(() => {
-    return listings.filter((item) => {
+    const baseList =
+      filters.query.trim().length >= 2 && Array.isArray(searchResults)
+        ? searchResults
+        : listings;
+
+    return baseList.filter((item) => {
       if (filters.neighborhood && item.Neighborhood !== filters.neighborhood) {
         return false;
       }
@@ -197,7 +230,7 @@ export default function App() {
         const price = Number(item.ListPrice);
         if (price < min || price > max) return false;
       }
-      if (filters.query.trim() !== '') {
+      if (filters.query.trim() !== '' && !Array.isArray(searchResults)) {
         const q = filters.query.toLowerCase().trim();
         const haystack = [
           item.UnparsedAddress,
@@ -215,7 +248,7 @@ export default function App() {
       }
       return true;
     });
-  }, [listings, filters]);
+  }, [listings, searchResults, filters]);
 
   const handleLensChange = (nextLens) => {
     setSphereLens(nextLens);
@@ -373,7 +406,7 @@ export default function App() {
             )}
 
             {/* Loading / Error / 3-Column Bento Grid */}
-            {loading ? (
+            {loading || searchingLive ? (
               <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
                 {[...Array(6)].map((_, idx) => (
                   <div
@@ -498,9 +531,6 @@ export default function App() {
             </div>
           </div>
         </section>
-
-        {/* Option C — Dedicated "Meet Your Advisor" Section */}
-        <AdvisorSection onBookConsult={(action) => handleOpenLead(action, null)} />
 
         {/* Interactive Buying Power & Mortgage Calculator */}
         <MortgageCalculator

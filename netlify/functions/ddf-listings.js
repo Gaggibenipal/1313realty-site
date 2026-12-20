@@ -540,18 +540,28 @@ function inferNeighborhood(address) {
 
 /**
  * Fetch live Edmonton listings from CREA DDF® RESO Web API.
+ * - Default (no searchQuery): returns the newest 100 active Edmonton listings (cached 30 min).
+ * - With searchQuery (?q=Allard): searches ALL active Edmonton inventory via OData contains().
  */
-async function fetchLiveCreaListings(username, password) {
+async function fetchLiveCreaListings(username, password, searchQuery = '') {
+  const cleanQuery = String(searchQuery || '').trim().replace(/'/g, "''").slice(0, 60);
+  const isSearch = cleanQuery.length >= 2;
+
   const now = Date.now();
-  if (cachedListings.payload && now < cachedListings.expiresAt) {
+  if (!isSearch && cachedListings.payload && now < cachedListings.expiresAt) {
     return cachedListings.payload;
   }
 
   const accessToken = await getCreaAccessToken(username, password);
 
+  const filterExpr = isSearch
+    ? `City eq 'Edmonton' and (contains(CityRegion,'${cleanQuery}') or contains(UnparsedAddress,'${cleanQuery}') or contains(ListingId,'${cleanQuery}'))`
+    : "City eq 'Edmonton'";
+
   const query = new URLSearchParams({
-    $filter: "City eq 'Edmonton'",
-    $top: '100',
+    $filter: filterExpr,
+    $orderby: 'ModificationTimestamp desc',
+    $top: isSearch ? '50' : '100',
   });
 
   const apiRes = await fetch(`${PROPERTY_API_URL}?${query.toString()}`, {
@@ -594,15 +604,18 @@ async function fetchLiveCreaListings(username, password) {
 
   const payload = {
     source: 'live',
+    searchQuery: isSearch ? cleanQuery : null,
     lastUpdated: new Date().toISOString(),
     total: enrichedListings.length,
     listings: enrichedListings,
   };
 
-  cachedListings = {
-    payload,
-    expiresAt: Date.now() + LISTING_CACHE_TTL_MS,
-  };
+  if (!isSearch) {
+    cachedListings = {
+      payload,
+      expiresAt: Date.now() + LISTING_CACHE_TTL_MS,
+    };
+  }
 
   return payload;
 }
@@ -623,21 +636,34 @@ export async function handler(event) {
     return { statusCode: 204, headers, body: '' };
   }
 
+  const searchQuery = event?.queryStringParameters?.q || '';
   const username = process.env.CREA_DDF_USERNAME || '';
   const password = process.env.CREA_DDF_PASSWORD || '';
   const requestedMode = (process.env.DDF_MODE || 'mock').toLowerCase();
   const useLive = requestedMode === 'live' && Boolean(username) && Boolean(password);
 
   if (!useLive) {
+    const mock = buildMockListings();
+    if (searchQuery.trim().length >= 2) {
+      const q = searchQuery.toLowerCase().trim();
+      const filtered = mock.listings.filter((l) =>
+        `${l.UnparsedAddress} ${l.Neighborhood} ${l.ListingId}`.toLowerCase().includes(q),
+      );
+      return {
+        statusCode: 200,
+        headers,
+        body: JSON.stringify({ ...mock, searchQuery, total: filtered.length, listings: filtered }),
+      };
+    }
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify(buildMockListings()),
+      body: JSON.stringify(mock),
     };
   }
 
   try {
-    const payload = await fetchLiveCreaListings(username, password);
+    const payload = await fetchLiveCreaListings(username, password, searchQuery);
     return {
       statusCode: 200,
       headers,

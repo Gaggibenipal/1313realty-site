@@ -348,12 +348,12 @@ export default function HeroSphere({
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // Keep the clean, evenly-spaced placement around the frosted glass sphere
+  // Keep the clean, evenly-spaced placement around the frosted glass sphere (12 Edmonton areas)
   const spacedNodes = useMemo(() => {
-    const top = nodes.slice(0, 8);
+    const top = nodes.slice(0, 12);
     return top.map((node, i) => ({
       ...node,
-      pos: fibonacciSpherePos(i, top.length, 2.42),
+      pos: fibonacciSpherePos(i, top.length, 2.52),
     }));
   }, [nodes]);
 
