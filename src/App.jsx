@@ -299,8 +299,9 @@ export default function App() {
       <Navbar onBookConsult={(action) => handleOpenLead(action, null)} />
 
       <main>
-        {/* Hero — Dynamic Auto-Spaced Fibonacci 3D Sphere + Option A Advisor Badge */}
+        {/* Hero — Real Tilted Dark-Mode Edmonton Street Map + Option A Advisor Badge */}
         <HeroSphere
+          listings={filteredListings}
           nodes={sphereNodes}
           lens={sphereLens}
           onLensChange={handleLensChange}
@@ -308,6 +309,7 @@ export default function App() {
           onSelectNode={handleSelectNode}
           onResetSelection={handleResetFilters}
           onBookConsult={(action) => handleOpenLead(action, null)}
+          onOpenDetail={handleOpenDetail}
           feedSource={feedSource}
         />
 

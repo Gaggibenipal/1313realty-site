@@ -84,6 +84,59 @@ input[type='range'].glow-slider::-moz-range-thumb {
   background-size: 64px 64px;
 }
 
+/* MapLibre GL dark-mode obsidian $ price pills */
+.realty-map-pill {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 9999px;
+  border: 1.5px solid;
+  backdrop-filter: blur(10px);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+.realty-map-pill:hover {
+  transform: scale(1.12);
+  z-index: 20;
+}
+.realty-map-pill-cyan {
+  background: rgba(7, 9, 14, 0.9);
+  border-color: rgba(56, 189, 248, 0.85);
+  color: #7dd3fc;
+}
+.realty-map-pill-gold {
+  background: rgba(7, 9, 14, 0.92);
+  border-color: rgba(212, 175, 55, 0.95);
+  color: #f2d980;
+}
+.realty-map-pill-active {
+  background: #d4af37 !important;
+  border-color: #f8fafc !important;
+  color: #07090e !important;
+  transform: scale(1.18) !important;
+  z-index: 30;
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.65);
+}
+.maplibregl-ctrl-group {
+  background: rgba(7, 9, 14, 0.82) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  backdrop-filter: blur(12px);
+}
+.maplibregl-ctrl-group button {
+  filter: invert(1) hue-rotate(180deg);
+}
+.maplibregl-ctrl-attrib {
+  background: rgba(7, 9, 14, 0.65) !important;
+  color: #94a3b8 !important;
+  font-size: 10px !important;
+}
+.maplibregl-ctrl-attrib a {
+  color: #cbd5e1 !important;
+}
+
 /* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
