@@ -1,6 +1,6 @@
 import React, { useRef, useState, useMemo, useEffect, Suspense } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, Html, Stars, Line } from '@react-three/drei';
+import { OrbitControls, Html, Float, Stars, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion } from 'framer-motion';
 import {
@@ -15,17 +15,21 @@ import {
   Star,
 } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
-import { RIVER_WAYPOINTS, EDMONTON_CENTER } from '../utils/sphereData';
 import { AgentAvatar } from './AdvisorSection';
 
-/** Convert real Edmonton [lat, lng] onto the front face of a 3D sphere */
-function latLngToSphere(lat, lng, radius = 2.02) {
-  // Normalize offsets around Downtown Edmonton so West=left, East=right, North=up, South=down
-  const nx = Math.max(-0.82, Math.min(0.82, (lng - EDMONTON_CENTER.lng) / 0.22));
-  const ny = Math.max(-0.75, Math.min(0.75, (lat - EDMONTON_CENTER.lat) / 0.14));
-  const nz = Math.sqrt(Math.max(1 - nx * nx * 0.65 - ny * ny * 0.65, 0.22));
-  const v = new THREE.Vector3(nx, ny, nz).normalize().multiplyScalar(radius);
-  return [v.x, v.y, v.z];
+/** Golden-angle Fibonacci spacing so every neighborhood pill has crisp breathing room */
+function fibonacciSpherePos(index, count, radius = 2.42) {
+  if (count <= 1) return [0, 0, radius];
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const y = 1 - (index / (count - 1)) * 2;
+  const clampedY = y * 0.72;
+  const r = Math.sqrt(Math.max(1 - clampedY * clampedY, 0));
+  const theta = goldenAngle * index;
+  return [
+    Math.cos(theta) * r * radius,
+    clampedY * radius,
+    Math.sin(theta) * r * radius,
+  ];
 }
 
 class CanvasErrorBoundary extends React.Component {
@@ -42,138 +46,141 @@ class CanvasErrorBoundary extends React.Component {
   }
 }
 
-/** Subtle North Saskatchewan River curve wrapped across the glowing sphere surface */
-function RiverOnSphere() {
-  const pts = useMemo(() => {
-    const raw = RIVER_WAYPOINTS.map(([lat, lng]) => {
-      const [x, y, z] = latLngToSphere(lat, lng, 1.54);
-      return new THREE.Vector3(x, y, z);
-    });
-    return new THREE.CatmullRomCurve3(raw).getPoints(72);
-  }, []);
-
-  return (
-    <>
-      <Line points={pts} color="#38BDF8" lineWidth={3.2} transparent opacity={0.85} />
-      <Line points={pts} color="#BAE6FD" lineWidth={1.2} transparent opacity={0.9} />
-    </>
-  );
-}
-
-/** Single minimal Champagne Gold orbital ring */
-function GoldOrbitRing() {
+/** Satin Apple-style glass orbital ring */
+function GlassOrbitRing({ radius, rotation, color, opacity = 0.35 }) {
   const points = useMemo(() => {
     const pts = [];
-    for (let i = 0; i <= 96; i += 1) {
-      const a = (i / 96) * Math.PI * 2;
-      pts.push(new THREE.Vector3(Math.cos(a) * 2.35, 0, Math.sin(a) * 2.35));
+    for (let i = 0; i <= 128; i += 1) {
+      const a = (i / 128) * Math.PI * 2;
+      pts.push(new THREE.Vector3(Math.cos(a) * radius, 0, Math.sin(a) * radius));
     }
     return pts;
-  }, []);
+  }, [radius]);
 
   return (
-    <group rotation={[Math.PI / 2.6, 0.2, 0]}>
-      <Line points={points} color="#D4AF37" lineWidth={1.2} transparent opacity={0.35} />
+    <group rotation={rotation}>
+      <Line points={points} color={color} lineWidth={1.25} transparent opacity={opacity} />
     </group>
   );
 }
 
-/** Clean geo-located Edmonton neighborhood pin on the sphere */
-function GeoNeighborhoodPin({ node, position, isSelected, onSelect }) {
+/** Smooth floating neighborhood node with frosted glass pill */
+function GlassNeighborhoodNode({ node, isSelected, onSelect }) {
   const [hovered, setHovered] = useState(false);
   const orbRef = useRef();
   const accent = isSelected ? '#D4AF37' : node.color;
 
-  useFrame(() => {
+  useFrame((state) => {
     if (!orbRef.current) return;
-    const s = isSelected ? 1.45 : hovered ? 1.25 : 1;
-    orbRef.current.scale.lerp(new THREE.Vector3(s, s, s), 0.12);
+    const t = state.clock.getElapsedTime();
+    const target = isSelected ? 1.55 : hovered ? 1.32 : 1 + Math.sin(t * 2 + node.pos[0]) * 0.05;
+    orbRef.current.scale.lerp(new THREE.Vector3(target, target, target), 0.12);
   });
 
   const surfacePt = useMemo(() => {
-    const v = new THREE.Vector3(...position).normalize().multiplyScalar(1.52);
+    const v = new THREE.Vector3(...node.pos).normalize().multiplyScalar(1.48);
     return [v.x, v.y, v.z];
-  }, [position]);
+  }, [node.pos]);
 
   return (
-    <group>
-      {/* Short radial pin stem from sphere surface to node */}
-      <Line
-        points={[surfacePt, position]}
-        color={accent}
-        lineWidth={isSelected ? 1.8 : 1}
-        transparent
-        opacity={isSelected ? 0.85 : 0.4}
-      />
-
-      <mesh
-        ref={orbRef}
-        position={position}
-        onClick={(e) => {
-          e.stopPropagation();
-          onSelect(node);
-        }}
-        onPointerOver={(e) => {
-          e.stopPropagation();
-          setHovered(true);
-          document.body.style.cursor = 'pointer';
-        }}
-        onPointerOut={() => {
-          setHovered(false);
-          document.body.style.cursor = 'auto';
-        }}
-      >
-        <sphereGeometry args={[0.1, 20, 20]} />
-        <meshStandardMaterial
+    <Float speed={1.2} rotationIntensity={0.08} floatIntensity={0.18}>
+      <group>
+        {/* Hairline beam connecting pill to the frosted glass sphere */}
+        <Line
+          points={[surfacePt, node.pos]}
           color={accent}
-          emissive={accent}
-          emissiveIntensity={isSelected ? 2.4 : hovered ? 1.8 : 1.1}
-          roughness={0.2}
-          metalness={0.5}
+          lineWidth={isSelected ? 1.8 : hovered ? 1.3 : 0.8}
+          transparent
+          opacity={isSelected ? 0.82 : hovered ? 0.6 : 0.25}
         />
-      </mesh>
 
-      <Html position={position} center distanceFactor={9.2} style={{ pointerEvents: 'auto' }}>
-        <button
-          type="button"
-          onClick={() => onSelect(node)}
-          className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold backdrop-blur-xl transition-all duration-200 ${
-            isSelected
-              ? 'border-[#D4AF37] bg-[#D4AF37]/25 text-[#F8FAFC] shadow-[0_0_20px_rgba(212,175,55,0.45)]'
-              : 'border-white/20 bg-[#07090E]/82 text-slate-200 hover:border-[#38BDF8]/70 hover:bg-[#38BDF8]/15 hover:text-white'
-          }`}
+        {/* Specular pearl/glass dot */}
+        <mesh
+          ref={orbRef}
+          position={node.pos}
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect(node);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            setHovered(true);
+            document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            setHovered(false);
+            document.body.style.cursor = 'auto';
+          }}
         >
-          <span
-            className="h-1.5 w-1.5 rounded-full"
-            style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}` }}
+          <sphereGeometry args={[0.105, 24, 24]} />
+          <meshPhysicalMaterial
+            color={accent}
+            emissive={accent}
+            emissiveIntensity={isSelected ? 2.0 : hovered ? 1.4 : 0.85}
+            roughness={0.08}
+            metalness={0.2}
+            clearcoat={1}
+            clearcoatRoughness={0.05}
           />
-          <span>{node.name}</span>
-          <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
-            {node.count}
-          </span>
-        </button>
-      </Html>
-    </group>
+        </mesh>
+
+        {/* Crisp frosted glass pill label */}
+        <Html position={node.pos} center distanceFactor={9.4} style={{ pointerEvents: 'auto' }}>
+          <button
+            type="button"
+            onClick={() => onSelect(node)}
+            className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-[11px] font-semibold shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-2xl transition-all duration-200 ${
+              isSelected
+                ? 'scale-105 border-[#D4AF37]/90 bg-[#D4AF37]/25 text-white shadow-[0_0_24px_rgba(212,175,55,0.42)]'
+                : hovered
+                  ? 'scale-105 border-white/40 bg-white/15 text-white'
+                  : 'border-white/20 bg-white/[0.08] text-slate-100 hover:border-white/40'
+            }`}
+          >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: accent, boxShadow: `0 0 8px ${accent}` }}
+            />
+            <span>{node.name}</span>
+            <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white/90">
+              {node.count}
+            </span>
+          </button>
+        </Html>
+      </group>
+    </Float>
   );
 }
 
-function SimpleEdmontonSphereScene({ geoNodes, selectedNodeId, onSelectNode }) {
+/** Apple Liquid-Glass Obsidian Sphere Scene */
+function LiquidGlassSphereScene({ spacedNodes, selectedNodeId, onSelectNode }) {
+  const groupRef = useRef();
+  const innerRef = useRef();
   const controlsRef = useRef();
   const { camera } = useThree();
 
   const activeNode = useMemo(
-    () => geoNodes.find((n) => n.id === selectedNodeId) || null,
-    [geoNodes, selectedNodeId],
+    () => spacedNodes.find((n) => n.id === selectedNodeId) || null,
+    [spacedNodes, selectedNodeId],
   );
 
   const desiredCam = useMemo(() => {
-    if (!activeNode) return new THREE.Vector3(0, 0.35, 5.8);
-    const v = new THREE.Vector3(...activeNode.spherePos).normalize().multiplyScalar(5.0);
+    if (!activeNode) return new THREE.Vector3(0, 0.35, 6.2);
+    const v = new THREE.Vector3(...activeNode.pos).normalize().multiplyScalar(5.45);
     v.y += 0.25;
     return v;
   }, [activeNode]);
 
-  useFrame(() => {
+  useFrame((state, delta) => {
+    const t = state.clock.getElapsedTime();
+    if (groupRef.current && !activeNode) {
+      groupRef.current.rotation.y += delta * 0.08;
+    }
+    if (innerRef.current) {
+      innerRef.current.rotation.y -= delta * 0.14;
+      const pulse = 1 + Math.sin(t * 1.4) * 0.03;
+      innerRef.current.scale.set(pulse, pulse, pulse);
+    }
     if (activeNode && controlsRef.current) {
       camera.position.lerp(desiredCam, 0.04);
       controlsRef.current.update();
@@ -182,52 +189,87 @@ function SimpleEdmontonSphereScene({ geoNodes, selectedNodeId, onSelectNode }) {
 
   return (
     <>
-      <ambientLight intensity={0.5} />
-      <pointLight position={[5, 5, 6]} intensity={1.7} color="#38BDF8" />
-      <pointLight position={[-5, -4, -5]} intensity={1.3} color="#D4AF37" />
-      <Stars radius={42} depth={26} count={1100} factor={2.2} saturation={0.1} fade speed={0.35} />
+      {/* Studio Apple-style rim & specular lighting */}
+      <ambientLight intensity={0.38} />
+      <directionalLight position={[5, 7, 6]} intensity={2.2} color="#E0F2FE" />
+      <pointLight position={[-6, -4, 4]} intensity={1.8} color="#D4AF37" />
+      <pointLight position={[5, -2, -5]} intensity={1.6} color="#38BDF8" />
+      <Stars radius={42} depth={26} count={900} factor={2.1} saturation={0.05} fade speed={0.25} />
 
-      {/* Clean obsidian glass globe */}
-      <mesh>
-        <sphereGeometry args={[1.48, 44, 44]} />
-        <meshStandardMaterial
-          color="#0B1220"
-          emissive="#0C2A45"
-          emissiveIntensity={0.45}
-          metalness={0.85}
-          roughness={0.22}
-          transparent
-          opacity={0.86}
-        />
-      </mesh>
+      <group ref={groupRef}>
+        {/* Soft luminous inner liquid core */}
+        <mesh ref={innerRef}>
+          <sphereGeometry args={[0.92, 48, 48]} />
+          <meshStandardMaterial
+            color="#0F2942"
+            emissive="#1D4E7A"
+            emissiveIntensity={0.9}
+            roughness={0.35}
+            metalness={0.3}
+            transparent
+            opacity={0.72}
+          />
+        </mesh>
 
-      {/* Subtle wireframe texture */}
-      <mesh>
-        <icosahedronGeometry args={[1.51, 2]} />
-        <meshBasicMaterial color="#38BDF8" wireframe transparent opacity={0.12} />
-      </mesh>
+        {/* Subtle golden halo ring hugging the inner core */}
+        <mesh rotation={[Math.PI / 2.2, 0.3, 0]}>
+          <torusGeometry args={[1.15, 0.012, 16, 100]} />
+          <meshStandardMaterial
+            color="#D4AF37"
+            emissive="#D4AF37"
+            emissiveIntensity={0.9}
+            metalness={0.9}
+            roughness={0.15}
+          />
+        </mesh>
 
-      {/* Real Edmonton North Saskatchewan River wrapped across the front of the globe */}
-      <RiverOnSphere />
-      <GoldOrbitRing />
+        {/* Outer Apple-style frosted obsidian liquid-glass shell */}
+        <mesh>
+          <sphereGeometry args={[1.48, 64, 64]} />
+          <meshPhysicalMaterial
+            color="#94A3B8"
+            roughness={0.09}
+            metalness={0.12}
+            transmission={0.72}
+            thickness={1.4}
+            ior={1.38}
+            clearcoat={1}
+            clearcoatRoughness={0.04}
+            transparent
+            opacity={0.44}
+            reflectivity={0.95}
+          />
+        </mesh>
 
-      {/* Geo-located Edmonton neighborhood pins */}
-      {geoNodes.map((node) => (
-        <GeoNeighborhoodPin
-          key={node.id}
-          node={node}
-          position={node.spherePos}
-          isSelected={selectedNodeId === node.id}
-          onSelect={onSelectNode}
-        />
-      ))}
+        {/* Whisper-thin hairline wireframe inside the glass edge */}
+        <mesh>
+          <icosahedronGeometry args={[1.49, 2]} />
+          <meshBasicMaterial color="#BAE6FD" wireframe transparent opacity={0.07} />
+        </mesh>
+
+        {/* Satin orbital rings */}
+        <GlassOrbitRing radius={2.26} rotation={[Math.PI / 2.65, 0.22, 0]} color="#D4AF37" opacity={0.34} />
+        <GlassOrbitRing radius={2.62} rotation={[-Math.PI / 3.1, -0.38, 0.14]} color="#38BDF8" opacity={0.22} />
+
+        {/* Evenly spaced glass neighborhood pills */}
+        {spacedNodes.map((node) => (
+          <GlassNeighborhoodNode
+            key={node.id}
+            node={node}
+            isSelected={selectedNodeId === node.id}
+            onSelect={onSelectNode}
+          />
+        ))}
+      </group>
 
       <OrbitControls
         ref={controlsRef}
         enableZoom={false}
         enablePan={false}
+        autoRotate={!activeNode}
+        autoRotateSpeed={0.25}
         enableDamping
-        dampingFactor={0.07}
+        dampingFactor={0.06}
         minPolarAngle={Math.PI * 0.25}
         maxPolarAngle={Math.PI * 0.75}
       />
@@ -235,16 +277,16 @@ function SimpleEdmontonSphereScene({ geoNodes, selectedNodeId, onSelectNode }) {
   );
 }
 
-/** Simple, sleek mobile fallback */
-function MobileSphereFallback({ geoNodes, selectedNodeId, onSelectNode }) {
+/** Sleek Apple-glass mobile fallback */
+function MobileGlassFallback({ spacedNodes, selectedNodeId, onSelectNode }) {
   return (
-    <div className="relative flex min-h-[320px] w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#0A0E17]/90 p-5 shadow-glass">
+    <div className="relative flex min-h-[320px] w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/15 bg-gradient-to-br from-white/[0.06] via-[#0B1220]/90 to-[#07090E]/95 p-5 shadow-glass backdrop-blur-2xl">
       <motion.div
         animate={{ rotate: 360 }}
         transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
-        className="pointer-events-none absolute h-64 w-64 rounded-full border border-dashed border-cyanGlow/25"
+        className="pointer-events-none absolute h-64 w-64 rounded-full border border-white/15"
       />
-      <div className="pointer-events-none absolute h-44 w-44 rounded-full border border-gold/30" />
+      <div className="pointer-events-none absolute h-44 w-44 rounded-full bg-gradient-to-br from-cyanGlow/20 to-gold/15 blur-2xl" />
 
       <div className="relative z-10 mb-4 text-center">
         <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyanGlow">
@@ -254,7 +296,7 @@ function MobileSphereFallback({ geoNodes, selectedNodeId, onSelectNode }) {
       </div>
 
       <div className="relative z-10 grid w-full max-w-md grid-cols-2 gap-2.5">
-        {geoNodes.map((node) => {
+        {spacedNodes.map((node) => {
           const active = selectedNodeId === node.id;
           return (
             <motion.button
@@ -262,10 +304,10 @@ function MobileSphereFallback({ geoNodes, selectedNodeId, onSelectNode }) {
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={() => onSelectNode(node)}
-              className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-left backdrop-blur-md transition-all ${
+              className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-left backdrop-blur-xl transition-all ${
                 active
                   ? 'border-gold bg-gold/20 text-white shadow-gold'
-                  : 'border-white/15 bg-[#07090E]/75 text-slate-200 hover:border-cyanGlow/50'
+                  : 'border-white/15 bg-white/[0.06] text-slate-100 hover:border-white/30'
               }`}
             >
               <div className="min-w-0">
@@ -278,7 +320,7 @@ function MobileSphereFallback({ geoNodes, selectedNodeId, onSelectNode }) {
                 </div>
                 <div className="mt-0.5 text-[11px] text-slate-400">{node.avgPrice} avg</div>
               </div>
-              <span className="ml-2 rounded-lg bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-200">
+              <span className="ml-2 rounded-full bg-white/15 px-1.5 py-0.5 text-[11px] font-semibold text-white">
                 {node.count}
               </span>
             </motion.button>
@@ -290,7 +332,6 @@ function MobileSphereFallback({ geoNodes, selectedNodeId, onSelectNode }) {
 }
 
 export default function HeroSphere({
-  listings = [],
   nodes = [],
   selectedNodeId,
   onSelectNode,
@@ -307,35 +348,20 @@ export default function HeroSphere({
     return () => window.removeEventListener('resize', check);
   }, []);
 
-  // Place top 8 live neighborhoods using their real Edmonton GPS coordinates on the front of the sphere
-  const geoNodes = useMemo(() => {
+  // Keep the clean, evenly-spaced placement around the frosted glass sphere
+  const spacedNodes = useMemo(() => {
     const top = nodes.slice(0, 8);
-    return top.map((node, i) => {
-      const items = listings.filter((l) => (l.Neighborhood || '').trim() === node.name);
-      const withGeo = items.filter(
-        (l) => Number.isFinite(Number(l.Latitude)) && Number.isFinite(Number(l.Longitude)) && Number(l.Latitude) !== 0,
-      );
+    return top.map((node, i) => ({
+      ...node,
+      pos: fibonacciSpherePos(i, top.length, 2.42),
+    }));
+  }, [nodes]);
 
-      let spherePos;
-      if (withGeo.length > 0) {
-        const avgLat = withGeo.reduce((s, l) => s + Number(l.Latitude), 0) / withGeo.length;
-        const avgLng = withGeo.reduce((s, l) => s + Number(l.Longitude), 0) / withGeo.length;
-        spherePos = latLngToSphere(avgLat, avgLng, 2.02);
-      } else {
-        // Gentle ring fallback on the front face
-        const angle = (i / Math.max(top.length, 1)) * Math.PI * 2 - Math.PI / 2;
-        spherePos = [Math.cos(angle) * 1.4, Math.sin(angle) * 1.05, 1.35];
-      }
-
-      return { ...node, spherePos };
-    });
-  }, [nodes, listings]);
-
-  const activeNode = geoNodes.find((n) => n.id === selectedNodeId) || null;
+  const activeNode = spacedNodes.find((n) => n.id === selectedNodeId) || null;
 
   const fallback = (
-    <MobileSphereFallback
-      geoNodes={geoNodes}
+    <MobileGlassFallback
+      spacedNodes={spacedNodes}
       selectedNodeId={selectedNodeId}
       onSelectNode={onSelectNode}
     />
@@ -373,8 +399,8 @@ export default function HeroSphere({
           </h1>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 md:text-base">
-            Explore Edmonton’s active neighborhoods placed right where they belong along the River
-            Valley. Tap any area to view homes right below.
+            Spin our glass globe of Edmonton’s top active neighborhoods. Tap any area to focus and
+            browse live homes right below.
           </p>
 
           {/* Compact Hero Advisor Badge + Socials */}
@@ -459,7 +485,7 @@ export default function HeroSphere({
           )}
         </motion.div>
 
-        {/* Right Clean Glowing Edmonton Geo-Sphere */}
+        {/* Right Apple-Style Liquid Glass Sphere */}
         <motion.div
           initial={{ opacity: 0, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -469,16 +495,16 @@ export default function HeroSphere({
           {isMobile ? (
             fallback
           ) : (
-            <div className="relative h-[460px] w-full overflow-hidden rounded-[2rem] border border-white/10 bg-[#080C14]/70 shadow-glass md:h-[520px]">
+            <div className="relative h-[460px] w-full overflow-hidden rounded-[2rem] border border-white/15 bg-gradient-to-br from-white/[0.04] via-[#090E18]/75 to-[#06080D]/90 shadow-glass backdrop-blur-2xl md:h-[520px]">
               <CanvasErrorBoundary fallback={fallback}>
                 <Canvas
-                  camera={{ position: [0, 0.35, 5.8], fov: 44 }}
+                  camera={{ position: [0, 0.35, 6.2], fov: 44 }}
                   dpr={[1, 2]}
                   gl={{ antialias: true, alpha: true }}
                 >
                   <Suspense fallback={null}>
-                    <SimpleEdmontonSphereScene
-                      geoNodes={geoNodes}
+                    <LiquidGlassSphereScene
+                      spacedNodes={spacedNodes}
                       selectedNodeId={selectedNodeId}
                       onSelectNode={onSelectNode}
                     />
@@ -489,12 +515,12 @@ export default function HeroSphere({
               <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4">
                 <div className="obsidian-glass pointer-events-auto rounded-2xl px-4 py-2.5">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyanGlow">
-                    {activeNode ? 'Selected Area' : 'Edmonton River Valley Sphere'}
+                    {activeNode ? 'Selected Area' : 'Interactive Glass Sphere'}
                   </p>
                   <p className="mt-0.5 font-display text-sm font-semibold text-white">
                     {activeNode
                       ? `${activeNode.name} — ${activeNode.tagline}`
-                      : 'Drag to spin • Tap any neighborhood to browse homes'}
+                      : 'Drag to spin • Tap any neighborhood to explore'}
                   </p>
                 </div>
 
