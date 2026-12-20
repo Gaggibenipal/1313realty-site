@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Phone, Mail, Calendar, ShieldCheck, MapPin, Award } from 'lucide-react';
+import { Phone, Mail, Calendar, ShieldCheck, MapPin, Award, Instagram, Facebook, Star } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 
 /**
@@ -107,6 +107,36 @@ export default function AdvisorSection({ onBookConsult }) {
                 >
                   <Mail className="h-4 w-4 text-gold" />
                   {siteConfig.email}
+                </a>
+              </div>
+
+              <div className="mt-4 flex flex-wrap items-center gap-2.5 text-xs font-medium text-slate-300">
+                <a
+                  href={siteConfig.social.instagram}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="obsidian-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors hover:border-gold/50 hover:text-white"
+                >
+                  <Instagram className="h-3.5 w-3.5 text-gold" />
+                  Instagram
+                </a>
+                <a
+                  href={siteConfig.social.facebook}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="obsidian-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors hover:border-cyanGlow/50 hover:text-white"
+                >
+                  <Facebook className="h-3.5 w-3.5 text-cyanGlow" />
+                  Facebook
+                </a>
+                <a
+                  href={siteConfig.social.google}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="obsidian-glass inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 transition-colors hover:border-gold/50 hover:text-white"
+                >
+                  <Star className="h-3.5 w-3.5 fill-gold text-gold" />
+                  5.0 Google Reviews
                 </a>
               </div>
             </div>

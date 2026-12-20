@@ -332,8 +332,7 @@ export default function App() {
                     : 'Featured Edmonton MLS® Listings'}
                 </h2>
                 <p className="mt-1 text-sm text-slate-400">
-                  Direct CREA DDF® inventory with public browsing and verified brokerage
-                  attribution.
+                  Fresh Edmonton MLS® listings updated automatically with full brokerage details.
                 </p>
               </div>
 
@@ -350,7 +349,7 @@ export default function App() {
                   <Database className="h-3.5 w-3.5" />
                   <span>
                     MLS® Data Last Updated: {formatTimestamp(lastUpdated)}
-                    {feedSource === 'mock' ? ' (Demo Mode)' : ' (Live DDF®)'}
+                    {feedSource === 'mock' ? ' (Demo Mode)' : ''}
                   </span>
                 </div>
                 <button

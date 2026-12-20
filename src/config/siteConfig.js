@@ -20,8 +20,9 @@ export const siteConfig = {
   recaLicenseNote:
     'Licensed by the Real Estate Council of Alberta (RECA). Independently owned and operated brokerage serving Edmonton and surrounding capital region.',
   social: {
+    facebook: 'https://www.facebook.com/realtorgurpreet/',
     instagram: 'https://www.instagram.com/i_gurpreet_realtor/',
-    linkedin: 'https://linkedin.com/',
+    google: 'https://share.google/mNwda2SnZ1Dny12Uu',
   },
   neighborhoods: [
     {

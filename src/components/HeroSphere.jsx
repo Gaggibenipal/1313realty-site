@@ -3,7 +3,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, Html, Float, Stars, Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { motion } from 'framer-motion';
-import { Sparkles, RotateCcw, MapPin, Phone, Mail, Calendar } from 'lucide-react';
+import { Sparkles, RotateCcw, MapPin, Phone, Mail, Calendar, Instagram, Facebook, Star } from 'lucide-react';
 import { siteConfig } from '../config/siteConfig';
 import { AgentAvatar } from './AdvisorSection';
 
@@ -240,9 +240,9 @@ function MobileSphereFallback({ nodes, selectedNodeId, onSelectNode }) {
 
       <div className="relative z-10 mb-4 text-center">
         <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cyanGlow">
-          Live DDF® Node Grid
+          Edmonton Areas
         </span>
-        <p className="mt-1 text-xs text-slate-400">Tap any node to filter active listings</p>
+        <p className="mt-1 text-xs text-slate-400">Tap any neighborhood to browse homes</p>
       </div>
 
       <div className="relative z-10 grid w-full max-w-md grid-cols-2 gap-2.5">
@@ -328,8 +328,8 @@ export default function HeroSphere({
             <Sparkles className="h-3.5 w-3.5" />
             <span>
               {feedSource === 'live'
-                ? 'Live CREA DDF® Spatial Explorer'
-                : 'CREA DDF® Spatial Explorer (Demo)'}
+                ? 'Interactive Edmonton MLS® Explorer'
+                : 'Edmonton MLS® Explorer (Demo)'}
             </span>
           </div>
 
@@ -341,8 +341,8 @@ export default function HeroSphere({
           </h1>
 
           <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-300 md:text-base">
-            Every node on this auto-spaced Fibonacci sphere is generated dynamically from active
-            MLS® listings. Switch lenses or click a node to focus and filter below.
+            Explore active Edmonton homes on our interactive 3D map. Switch views or tap any
+            neighborhood to jump straight to listings below.
           </p>
 
           {/* Option A — Compact Hero Advisor Badge */}
@@ -382,6 +382,37 @@ export default function HeroSphere({
                 Book
               </button>
             </div>
+
+            {/* Social Links Row */}
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-3 text-[11px] font-medium text-slate-300">
+              <a
+                href={siteConfig.social.instagram}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1.5 transition-colors hover:border-gold/50 hover:text-white"
+              >
+                <Instagram className="h-3.5 w-3.5 text-gold" />
+                Instagram
+              </a>
+              <a
+                href={siteConfig.social.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1.5 transition-colors hover:border-cyanGlow/50 hover:text-white"
+              >
+                <Facebook className="h-3.5 w-3.5 text-cyanGlow" />
+                Facebook
+              </a>
+              <a
+                href={siteConfig.social.google}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.03] py-1.5 transition-colors hover:border-gold/50 hover:text-white"
+              >
+                <Star className="h-3.5 w-3.5 fill-gold text-gold" />
+                5.0 Google
+              </a>
+            </div>
           </div>
 
           {/* Quick Reset when a node is focused */}
@@ -392,7 +423,7 @@ export default function HeroSphere({
                 onClick={onResetSelection}
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyanGlow hover:underline"
               >
-                <RotateCcw className="h-3.5 w-3.5" /> Reset Sphere Focus
+                <RotateCcw className="h-3.5 w-3.5" /> Reset View
               </button>
             </div>
           )}
@@ -461,12 +492,12 @@ export default function HeroSphere({
               <div className="pointer-events-none absolute bottom-4 left-4 right-4 flex items-end justify-between gap-4">
                 <div className="obsidian-glass pointer-events-auto rounded-2xl px-4 py-2.5">
                   <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-cyanGlow">
-                    {activeNode ? 'Focused DDF® Node' : 'Auto-Spaced Fibonacci Orbit'}
+                    {activeNode ? 'Selected Area' : 'Interactive 3D Map'}
                   </p>
                   <p className="mt-0.5 font-display text-sm font-semibold text-white">
                     {activeNode
                       ? `${activeNode.name} — ${activeNode.tagline}`
-                      : `Showing ${nodes.length} live nodes • Drag to rotate`}
+                      : `Explore ${nodes.length} Edmonton areas • Drag to spin`}
                   </p>
                 </div>
 
