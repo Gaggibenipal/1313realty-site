@@ -14,7 +14,7 @@ export const siteConfig = {
   agentBio:
     'Trusted Edmonton real estate advisor blending hyper-local market intelligence with modern marketing. Whether you are buying in a rising community or preparing a standout listing launch, you get direct, transparent representation from first tour to possession.',
   brokerageName: '1313 Realty',
-  brokerageAddress: '10180 101 Street NW, Suite 1313, Edmonton, AB T5J 3S4',
+  brokerageAddress: '6043 Andrews Way SW #201, Edmonton, AB T6W 3S9',
   phone: '(780) 862-0801',
   // Clean branded public email — forward gurpreet@1313realty.ca -> your Gmail in GoDaddy/email routing
   email: 'gurpreet@1313realty.ca',
