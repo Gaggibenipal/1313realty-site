@@ -15,6 +15,8 @@ import {
   Share2,
   Check,
   Heart,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 import RealtorBadge from './RealtorBadge';
 import { formatCAD } from './PropertyCard';
@@ -29,6 +31,7 @@ export default function PropertyDrawer({
 }) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [touchStartX, setTouchStartX] = useState(null);
 
   const handleShare = () => {
     if (!property) return;
@@ -133,28 +136,62 @@ export default function PropertyDrawer({
               </div>
             </div>
 
-            {/* Hero Image */}
-            <div className="relative h-64 w-full shrink-0 overflow-hidden bg-[#0C1018] sm:h-72">
+            {/* Hero Image Gallery (Touch Swipe + Thumb-Friendly Arrows + Counter) */}
+            <div
+              className="relative h-64 w-full shrink-0 select-none overflow-hidden bg-[#0C1018] sm:h-72"
+              onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
+              onTouchEnd={(e) => {
+                if (touchStartX === null || images.length <= 1) return;
+                const delta = e.changedTouches[0].clientX - touchStartX;
+                if (Math.abs(delta) > 40) {
+                  setActiveImageIdx((prev) =>
+                    delta < 0
+                      ? (prev + 1) % images.length
+                      : (prev - 1 + images.length) % images.length,
+                  );
+                }
+                setTouchStartX(null);
+              }}
+            >
               <img
                 src={images[activeImageIdx]?.MediaURL}
                 alt={images[activeImageIdx]?.ShortDescription || property.UnparsedAddress}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-cover transition-opacity duration-200"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[#0B0F18] via-transparent to-transparent" />
+              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0F18] via-transparent to-transparent" />
+
               {images.length > 1 && (
-                <div className="absolute bottom-3 right-3 flex gap-1.5">
-                  {images.map((_, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => setActiveImageIdx(idx)}
-                      className={`h-2 rounded-full transition-all ${
-                        idx === activeImageIdx ? 'w-6 bg-gold' : 'w-2 bg-white/50'
-                      }`}
-                      aria-label={`View photo ${idx + 1}`}
-                    />
-                  ))}
-                </div>
+                <>
+                  {/* Large thumb-friendly Prev / Next buttons */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveImageIdx((prev) => (prev - 1 + images.length) % images.length)
+                    }
+                    aria-label="Previous photo"
+                    className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#07090E]/70 text-white backdrop-blur-md transition-transform active:scale-90 hover:border-gold hover:bg-[#07090E]/90"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveImageIdx((prev) => (prev + 1) % images.length)}
+                    aria-label="Next photo"
+                    className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-[#07090E]/70 text-white backdrop-blur-md transition-transform active:scale-90 hover:border-gold hover:bg-[#07090E]/90"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+
+                  {/* Clean Photo Counter + Swipe Hint */}
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between">
+                    <span className="rounded-full border border-white/15 bg-[#07090E]/75 px-3 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-md sm:hidden">
+                      Swipe photo →
+                    </span>
+                    <span className="ml-auto rounded-full border border-white/20 bg-[#07090E]/80 px-3 py-1 text-xs font-semibold text-white backdrop-blur-md">
+                      {activeImageIdx + 1} / {images.length}
+                    </span>
+                  </div>
+                </>
               )}
             </div>
 

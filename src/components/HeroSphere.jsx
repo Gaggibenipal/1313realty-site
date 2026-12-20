@@ -233,30 +233,51 @@ function SphereScene({ nodes, selectedNodeId, onSelectNode }) {
 }
 
 function MobileSphereFallback({ nodes, selectedNodeId, onSelectNode }) {
+  const activeNode = nodes.find((n) => n.id === selectedNodeId) || null;
+
   return (
-    <div className="relative flex min-h-[340px] w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#0A0E17]/80 p-5">
-      <div className="pointer-events-none absolute h-64 w-64 rounded-full border border-cyanGlow/25 shadow-[0_0_80px_rgba(56,189,248,0.12)]" />
-      <div className="pointer-events-none absolute h-44 w-44 rounded-full border border-gold/30" />
+    <div className="relative flex min-h-[340px] w-full flex-col items-center justify-center overflow-hidden rounded-3xl border border-white/10 bg-[#0A0E17]/90 p-5 shadow-glass">
+      {/* Lightweight animated orbital rings (zero battery drain on phones) */}
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 48, repeat: Infinity, ease: 'linear' }}
+        className="pointer-events-none absolute h-72 w-72 rounded-full border border-dashed border-cyanGlow/25 shadow-[0_0_80px_rgba(56,189,248,0.12)]"
+      />
+      <motion.div
+        animate={{ rotate: -360 }}
+        transition={{ duration: 36, repeat: Infinity, ease: 'linear' }}
+        className="pointer-events-none absolute h-52 w-52 rounded-full border border-gold/30"
+      />
+      <div className="pointer-events-none absolute h-24 w-24 rounded-full bg-gradient-to-br from-cyanGlow/25 via-transparent to-gold/25 blur-xl" />
 
       <div className="relative z-10 mb-4 text-center">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.24em] text-cyanGlow">
-          Edmonton Areas
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-cyanGlow/30 bg-cyanGlow/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.22em] text-cyanGlow">
+          <Sparkles className="h-3 w-3" />
+          Edmonton Explorer
         </span>
-        <p className="mt-1 text-xs text-slate-400">Tap any neighborhood to browse homes</p>
+        <p className="mt-1.5 text-xs text-slate-300">
+          {activeNode
+            ? `${activeNode.name} • ${activeNode.avgPrice} avg (${activeNode.count})`
+            : 'Tap any area below to jump straight to homes'}
+        </p>
       </div>
 
       <div className="relative z-10 grid w-full max-w-md grid-cols-2 gap-2.5">
-        {nodes.map((node) => {
+        {nodes.map((node, idx) => {
           const active = selectedNodeId === node.id;
           return (
-            <button
+            <motion.button
               key={node.id}
               type="button"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.28, delay: Math.min(idx * 0.04, 0.25) }}
+              whileTap={{ scale: 0.94 }}
               onClick={() => onSelectNode(node)}
-              className={`flex items-center justify-between rounded-2xl border px-3 py-2.5 text-left transition-all ${
+              className={`flex items-center justify-between rounded-2xl border px-3.5 py-3 text-left backdrop-blur-md transition-all ${
                 active
-                  ? 'border-gold bg-gold/15 text-white shadow-gold'
-                  : 'border-white/10 bg-white/[0.04] text-slate-200 hover:border-cyanGlow/50'
+                  ? 'border-gold bg-gold/20 text-white shadow-gold'
+                  : 'border-white/15 bg-[#07090E]/75 text-slate-200 hover:border-cyanGlow/50'
               }`}
             >
               <div className="min-w-0">
@@ -272,7 +293,7 @@ function MobileSphereFallback({ nodes, selectedNodeId, onSelectNode }) {
               <span className="ml-2 rounded-lg bg-white/10 px-1.5 py-0.5 text-[11px] font-semibold text-slate-200">
                 {node.count}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>
