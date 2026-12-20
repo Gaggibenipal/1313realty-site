@@ -22,7 +22,11 @@ export function AgentAvatar({ size = 'md', showStatus = true }) {
           src={siteConfig.agentPhoto}
           alt={`${siteConfig.agentName}, ${siteConfig.agentTitle}`}
           onError={() => setImgError(true)}
-          className="h-full w-full object-cover object-top"
+          style={{
+            objectPosition: '76% 18%',
+            transformOrigin: '76% 24%',
+          }}
+          className="h-full w-full scale-[2.1] object-cover"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center font-display font-bold tracking-wider text-gold">

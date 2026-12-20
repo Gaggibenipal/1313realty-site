@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://1313realty.ca/sitemap.xml

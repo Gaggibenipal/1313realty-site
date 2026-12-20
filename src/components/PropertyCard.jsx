@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { BedDouble, Bath, Maximize2, Building2, ArrowUpRight } from 'lucide-react';
+import { BedDouble, Bath, Maximize2, Building2, ArrowUpRight, Heart } from 'lucide-react';
 import RealtorBadge from './RealtorBadge';
 
 export function formatCAD(price) {
@@ -11,7 +11,7 @@ export function formatCAD(price) {
   }).format(Number(price) || 0);
 }
 
-export default function PropertyCard({ property, index, onOpenDetail }) {
+export default function PropertyCard({ property, index, onOpenDetail, isSaved = false, onToggleSave }) {
   const [tilt, setTilt] = useState({ rotateX: 0, rotateY: 0, glowX: 50, glowY: 50 });
   const primaryImage =
     property.Media && property.Media.length > 0
@@ -77,10 +77,29 @@ export default function PropertyCard({ property, index, onOpenDetail }) {
           </span>
         </div>
 
-        {/* Open Icon */}
-        <span className="absolute right-3.5 top-3.5 flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#07090E]/70 text-slate-200 backdrop-blur-md transition-all group-hover:border-gold group-hover:bg-gold group-hover:text-[#07090E]">
-          <ArrowUpRight className="h-4 w-4" />
-        </span>
+        {/* Save Heart + Open Icon */}
+        <div className="absolute right-3.5 top-3.5 flex items-center gap-1.5">
+          {onToggleSave && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onToggleSave(property);
+              }}
+              aria-label={isSaved ? 'Remove from shortlist' : 'Save to shortlist'}
+              className={`flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-all ${
+                isSaved
+                  ? 'border-gold bg-gold/25 text-gold shadow-gold'
+                  : 'border-white/20 bg-[#07090E]/70 text-slate-200 hover:border-gold/60 hover:text-gold'
+              }`}
+            >
+              <Heart className={`h-3.5 w-3.5 ${isSaved ? 'fill-gold' : ''}`} />
+            </button>
+          )}
+          <span className="flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#07090E]/70 text-slate-200 backdrop-blur-md transition-all group-hover:border-gold group-hover:bg-gold group-hover:text-[#07090E]">
+            <ArrowUpRight className="h-4 w-4" />
+          </span>
+        </div>
 
         {/* Price Overlay */}
         <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">

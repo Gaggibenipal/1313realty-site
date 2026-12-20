@@ -1,13 +1,20 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Calculator } from 'lucide-react';
 import { formatCAD } from './PropertyCard';
 
-export default function MortgageCalculator({ onBookConsult }) {
+export default function MortgageCalculator({ onBookConsult, externalPrice = null }) {
   const [homePrice, setHomePrice] = useState(750000);
   const [downPaymentPct, setDownPaymentPct] = useState(20);
   const [interestRate, setInterestRate] = useState(4.65);
   const [amortization, setAmortization] = useState(25);
+
+  useEffect(() => {
+    if (externalPrice && externalPrice > 0) {
+      const clamped = Math.min(Math.max(Math.round(externalPrice / 5000) * 5000, 300000), 2500000);
+      setHomePrice(clamped);
+    }
+  }, [externalPrice]);
 
   const calc = useMemo(() => {
     const downPayment = (homePrice * downPaymentPct) / 100;

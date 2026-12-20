@@ -9,8 +9,7 @@ export const siteConfig = {
   agentName: 'Gurpreet Singh',
   agentTitle: 'Associate, REALTOR®',
   agentInitials: 'GS',
-  // Drop your headshot from @i_gurpreet_realtor into `public/agent-photo.jpg` to replace the initials fallback automatically
-  agentPhoto: '/agent-photo.jpg',
+  agentPhoto: '/agent-photo.webp',
   agentBio:
     'Trusted Edmonton real estate advisor blending hyper-local market intelligence with modern marketing. Whether you are buying in a rising community or preparing a standout listing launch, you get direct, transparent representation from first tour to possession.',
   brokerageName: '1313 Realty',

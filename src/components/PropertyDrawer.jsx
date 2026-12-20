@@ -11,12 +11,32 @@ import {
   Sparkles,
   FileText,
   Bookmark,
+  Calculator,
+  Share2,
+  Check,
+  Heart,
 } from 'lucide-react';
 import RealtorBadge from './RealtorBadge';
 import { formatCAD } from './PropertyCard';
 
-export default function PropertyDrawer({ property, onClose, onOpenLead }) {
+export default function PropertyDrawer({
+  property,
+  onClose,
+  onOpenLead,
+  onCalculateHome,
+  isSaved = false,
+  onToggleSave,
+}) {
   const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [copied, setCopied] = useState(false);
+
+  const handleShare = () => {
+    if (!property) return;
+    const url = `${window.location.origin}/?mls=${encodeURIComponent(property.ListingId)}`;
+    navigator.clipboard?.writeText(url).catch(() => {});
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   useEffect(() => {
     setActiveImageIdx(0);
@@ -78,14 +98,39 @@ export default function PropertyDrawer({ property, onClose, onOpenLead }) {
                   MLS® #{property.ListingId}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={onClose}
-                aria-label="Close property drawer"
-                className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:border-gold/50 hover:text-white"
-              >
-                <X className="h-4.5 w-4.5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  aria-label="Copy shareable listing link"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 hover:border-cyanGlow/50 hover:text-cyanGlow"
+                >
+                  {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Share2 className="h-3.5 w-3.5" />}
+                  {copied ? 'Copied!' : 'Share'}
+                </button>
+                {onToggleSave && (
+                  <button
+                    type="button"
+                    onClick={() => onToggleSave(property)}
+                    aria-label={isSaved ? 'Remove from shortlist' : 'Save to shortlist'}
+                    className={`flex h-9 w-9 items-center justify-center rounded-xl border transition-colors ${
+                      isSaved
+                        ? 'border-gold bg-gold/20 text-gold'
+                        : 'border-white/15 bg-white/5 text-slate-200 hover:border-gold/50 hover:text-gold'
+                    }`}
+                  >
+                    <Heart className={`h-4 w-4 ${isSaved ? 'fill-gold' : ''}`} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={onClose}
+                  aria-label="Close property drawer"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-200 hover:border-gold/50 hover:text-white"
+                >
+                  <X className="h-4.5 w-4.5" />
+                </button>
+              </div>
             </div>
 
             {/* Hero Image */}
@@ -175,14 +220,25 @@ export default function PropertyDrawer({ property, onClose, onOpenLead }) {
                     <FileText className="h-4 w-4" />
                     Get Full Disclosure & Comps
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onOpenLead('Save Home & Alerts', property)}
-                    className="obsidian-glass flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-slate-100 transition-colors hover:border-gold/50 hover:text-gold"
-                  >
-                    <Bookmark className="h-4 w-4" />
-                    Save Home & Alerts
-                  </button>
+                  {onCalculateHome ? (
+                    <button
+                      type="button"
+                      onClick={() => onCalculateHome(property)}
+                      className="obsidian-glass flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-slate-100 transition-colors hover:border-cyanGlow/50 hover:text-cyanGlow"
+                    >
+                      <Calculator className="h-4 w-4 text-cyanGlow" />
+                      Calculate This Home
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLead('Save Home & Alerts', property)}
+                      className="obsidian-glass flex items-center justify-center gap-2 rounded-xl px-4 py-3 text-xs font-semibold text-slate-100 transition-colors hover:border-gold/50 hover:text-gold"
+                    >
+                      <Bookmark className="h-4 w-4" />
+                      Save Home & Alerts
+                    </button>
+                  )}
                 </div>
               </div>
 

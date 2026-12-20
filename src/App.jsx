@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { RefreshCw, Database, Home, Sparkles } from 'lucide-react';
+import { RefreshCw, Database, Home, Sparkles, Heart, Wand2 } from 'lucide-react';
 import Navbar from './components/Navbar';
 import HeroSphere from './components/HeroSphere';
 import CommandBar from './components/CommandBar';
 import PropertyCard from './components/PropertyCard';
 import PropertyDrawer from './components/PropertyDrawer';
 import LeadModal from './components/LeadModal';
+import NeighborhoodQuiz from './components/NeighborhoodQuiz';
 import AdvisorSection from './components/AdvisorSection';
 import MortgageCalculator from './components/MortgageCalculator';
 import ComplianceFooter from './components/ComplianceFooter';
@@ -49,11 +50,29 @@ export default function App() {
   const [selectedNodeId, setSelectedNodeId] = useState(null);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [activeProperty, setActiveProperty] = useState(null);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [calcPrice, setCalcPrice] = useState(null);
+  const [favorites, setFavorites] = useState(() => {
+    try {
+      const saved = localStorage.getItem('realty1313_favorites');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [leadModal, setLeadModal] = useState({
     open: false,
     sourceAction: 'Book Consult',
     property: null,
   });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('realty1313_favorites', JSON.stringify(favorites));
+    } catch {
+      // ignore storage errors
+    }
+  }, [favorites]);
 
   const fetchListings = useCallback(async () => {
     setLoading(true);
@@ -78,6 +97,57 @@ export default function App() {
   useEffect(() => {
     fetchListings();
   }, [fetchListings]);
+
+  // Deep-link support: opening /?mls=E4410281 opens that exact listing drawer automatically
+  useEffect(() => {
+    if (listings.length === 0) return;
+    const params = new URLSearchParams(window.location.search);
+    const mls = params.get('mls');
+    if (mls) {
+      const found = listings.find((l) => String(l.ListingId).toLowerCase() === mls.toLowerCase());
+      if (found) setActiveProperty(found);
+    }
+  }, [listings]);
+
+  const toggleFavorite = (property) => {
+    setFavorites((prev) => {
+      const exists = prev.some((id) => id === property.ListingId);
+      if (exists) return prev.filter((id) => id !== property.ListingId);
+      return [...prev, property.ListingId];
+    });
+  };
+
+  const handleCalculateHome = (property) => {
+    setCalcPrice(Number(property.ListPrice) || 750000);
+    setActiveProperty(null);
+    setTimeout(() => {
+      const el = document.querySelector('#calculator');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
+  };
+
+  const handleQuizMatch = (neighborhood) => {
+    setSphereLens('communities');
+    setFilters({ ...INITIAL_FILTERS, neighborhood });
+    setVisibleCount(PAGE_SIZE);
+    trackEvent('sphere_node_click', { lens: 'communities', node_name: neighborhood, from_quiz: true });
+    setTimeout(() => {
+      const el = document.querySelector('#listings');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 220);
+  };
+
+  const handleTourShortlist = () => {
+    const savedListings = listings.filter((l) => favorites.includes(l.ListingId));
+    const summaryProperty =
+      savedListings.length > 0
+        ? {
+            UnparsedAddress: savedListings.map((l) => l.UnparsedAddress).join(' | '),
+            ListingId: savedListings.map((l) => l.ListingId).join(', '),
+          }
+        : null;
+    handleOpenLead(`Tour My Shortlist (${favorites.length} Homes)`, summaryProperty);
+  };
 
   // Dynamically generate Fibonacci 3D sphere nodes straight from live DDF® listings
   const sphereNodes = useMemo(
@@ -268,6 +338,14 @@ export default function App() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setQuizOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-gold/40 bg-gold/15 px-3.5 py-1.5 text-xs font-semibold text-gold transition-colors hover:bg-gold/25"
+                >
+                  <Wand2 className="h-3.5 w-3.5" />
+                  <span>Match My Neighborhood</span>
+                </button>
                 <div className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3.5 py-1.5 text-xs font-medium text-emerald-300">
                   <Database className="h-3.5 w-3.5" />
                   <span>
@@ -346,6 +424,8 @@ export default function App() {
                       property={property}
                       index={index}
                       onOpenDetail={handleOpenDetail}
+                      isSaved={favorites.includes(property.ListingId)}
+                      onToggleSave={toggleFavorite}
                     />
                   ))}
                 </div>
@@ -422,17 +502,43 @@ export default function App() {
         <AdvisorSection onBookConsult={(action) => handleOpenLead(action, null)} />
 
         {/* Interactive Buying Power & Mortgage Calculator */}
-        <MortgageCalculator onBookConsult={(action) => handleOpenLead(action, null)} />
+        <MortgageCalculator
+          onBookConsult={(action) => handleOpenLead(action, null)}
+          externalPrice={calcPrice}
+        />
       </main>
 
       {/* CREA, RAE & RECA Compliance Footer */}
       <ComplianceFooter />
+
+      {/* Floating Shortlist Pill when user saves 1+ homes */}
+      {favorites.length > 0 && (
+        <button
+          type="button"
+          onClick={handleTourShortlist}
+          className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2 rounded-full border border-gold bg-[#0B0F18]/95 px-4 py-3 text-xs font-semibold text-white shadow-gold backdrop-blur-xl transition-transform hover:scale-105"
+        >
+          <Heart className="h-4 w-4 fill-gold text-gold" />
+          <span>Tour My Shortlist ({favorites.length})</span>
+        </button>
+      )}
+
+      {/* 30-Second Neighborhood Match Quiz Modal */}
+      <NeighborhoodQuiz
+        isOpen={quizOpen}
+        onClose={() => setQuizOpen(false)}
+        listings={listings}
+        onApplyMatch={handleQuizMatch}
+      />
 
       {/* Glassmorphic Property Detail Drawer */}
       <PropertyDrawer
         property={activeProperty}
         onClose={() => setActiveProperty(null)}
         onOpenLead={(action, property) => handleOpenLead(action, property)}
+        onCalculateHome={handleCalculateHome}
+        isSaved={activeProperty ? favorites.includes(activeProperty.ListingId) : false}
+        onToggleSave={toggleFavorite}
       />
 
       {/* Netlify Forms Lead Capture Modal */}
