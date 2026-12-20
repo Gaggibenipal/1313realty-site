@@ -3,6 +3,11 @@
   publish = "dist"
   functions = "netlify/functions"
 
+[build.environment]
+  # These two are non-secret config values ("live" and PostHog public URL);
+  # CREA_DDF_USERNAME and CREA_DDF_PASSWORD remain strictly scanned as secrets.
+  SECRETS_SCAN_OMIT_KEYS = "DDF_MODE,VITE_POSTHOG_HOST"
+
 [dev]
   command = "npm run dev"
   targetPort = 5173
