@@ -89,7 +89,7 @@ export default function PropertyDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 28, stiffness: 260 }}
-            className="obsidian-glass-strong relative z-10 flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-white/15"
+            className="obsidian-glass-strong relative z-10 flex h-full w-full max-w-3xl flex-col overflow-y-auto border-l border-white/15 lg:max-w-4xl"
           >
             {/* Top Sticky Close Bar */}
             <div className="sticky top-0 z-20 flex items-center justify-between border-b border-white/10 bg-[#07090E]/90 px-5 py-4 backdrop-blur-xl">
@@ -138,7 +138,7 @@ export default function PropertyDrawer({
 
             {/* Hero Image Gallery (Touch Swipe + Thumb-Friendly Arrows + Counter) */}
             <div
-              className="relative h-64 w-full shrink-0 select-none overflow-hidden bg-[#0C1018] sm:h-72"
+              className="relative h-72 w-full shrink-0 select-none overflow-hidden bg-[#0C1018] sm:h-80 lg:h-[420px]"
               onTouchStart={(e) => setTouchStartX(e.touches[0].clientX)}
               onTouchEnd={(e) => {
                 if (touchStartX === null || images.length <= 1) return;
@@ -223,7 +223,13 @@ export default function PropertyDrawer({
                 {property.YearBuilt && (
                   <SpecTile icon={Calendar} label="Year Built" value={property.YearBuilt} />
                 )}
-                <SpecTile icon={Car} label="Garage" value={`${property.GarageSpaces || 0} Stall`} />
+                {Number(property.GarageSpaces) > 0 && (
+                  <SpecTile
+                    icon={Car}
+                    label="Parking / Garage"
+                    value={`${property.GarageSpaces} ${Number(property.GarageSpaces) === 1 ? 'Stall' : 'Stalls'}`}
+                  />
+                )}
                 <SpecTile icon={Building2} label="MLS® #" value={property.ListingId} />
               </div>
 

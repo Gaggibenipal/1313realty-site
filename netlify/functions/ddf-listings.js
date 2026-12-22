@@ -518,7 +518,7 @@ function normalizeResoProperty(item) {
     BathroomsTotalInteger: Number(item.BathroomsTotalInteger) || 0,
     LivingArea: Number(item.LivingArea) || 0,
     YearBuilt: Number(item.YearBuilt) || null,
-    GarageSpaces: Number(item.GarageSpaces) || 0,
+    GarageSpaces: Number(item.GarageSpaces) || Number(item.ParkingTotal) || 0,
     Latitude: item.Latitude ? Number(item.Latitude) : null,
     Longitude: item.Longitude ? Number(item.Longitude) : null,
     PublicRemarks: item.PublicRemarks || '',
