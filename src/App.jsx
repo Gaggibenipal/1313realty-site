@@ -99,6 +99,41 @@ export default function App() {
     fetchListings();
   }, [fetchListings]);
 
+  // Ad landing-page URL filters: /?q=Allard, /?area=Windermere, /?maxPrice=750000, /?beds=3, /?type=House
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get('q') || '';
+    const area = params.get('area') || '';
+    const maxPrice = Number(params.get('maxPrice') || 0);
+    const minBeds = Number(params.get('beds') || 0);
+    const type = params.get('type') || '';
+
+    if (q || area || maxPrice || minBeds || type) {
+      let priceRange = 'all';
+      if (maxPrice > 0) {
+        if (maxPrice <= 500000) priceRange = '0-499999';
+        else if (maxPrice <= 750000) priceRange = '500000-749999';
+        else if (maxPrice <= 1000000) priceRange = '750000-999999';
+        else if (maxPrice <= 1500000) priceRange = '1000000-1499999';
+        else priceRange = '1500000-99999999';
+      }
+
+      setFilters((prev) => ({
+        ...prev,
+        query: q || prev.query,
+        neighborhood: area || prev.neighborhood,
+        priceRange,
+        minBeds: minBeds > 0 ? minBeds : prev.minBeds,
+        propertyType: type || prev.propertyType,
+      }));
+
+      setTimeout(() => {
+        const el = document.querySelector('#listings');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 450);
+    }
+  }, []);
+
   // Live server-side CREA DDF® search so searching ANY Edmonton neighborhood (e.g. "Allard") hits full MLS® inventory
   useEffect(() => {
     const q = filters.query.trim();

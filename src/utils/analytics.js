@@ -9,6 +9,7 @@ const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY;
 const POSTHOG_HOST = import.meta.env.VITE_POSTHOG_HOST || 'https://us.i.posthog.com';
 const CLARITY_ID = import.meta.env.VITE_CLARITY_ID;
 const GA4_ID = import.meta.env.VITE_GA4_ID;
+const META_PIXEL_ID = import.meta.env.VITE_META_PIXEL_ID;
 
 let initialized = false;
 
@@ -47,6 +48,28 @@ export function initAnalytics() {
     })(window, document, 'clarity', 'script', CLARITY_ID);
   }
 
+  // Meta (Facebook / Instagram) Pixel for Housing ads & retargeting
+  if (META_PIXEL_ID) {
+    !(function (f, b, e, v, n, t, s) {
+      if (f.fbq) return;
+      n = f.fbq = function () {
+        n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments);
+      };
+      if (!f._fbq) f._fbq = n;
+      n.push = n;
+      n.loaded = !0;
+      n.version = '2.0';
+      n.queue = [];
+      t = b.createElement(e);
+      t.async = !0;
+      t.src = v;
+      s = b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t, s);
+    })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js');
+    window.fbq('init', META_PIXEL_ID);
+    window.fbq('track', 'PageView');
+  }
+
   // PostHog (lightweight HTTP capture fallback if SDK isn't bundled)
   if (POSTHOG_KEY && isDev) {
     console.info('[Analytics] PostHog configured for host:', POSTHOG_HOST);
@@ -79,6 +102,30 @@ export function trackEvent(eventName, properties = {}) {
   // Microsoft Clarity custom event
   if (typeof window !== 'undefined' && typeof window.clarity === 'function') {
     window.clarity('event', eventName);
+  }
+
+  // Meta Pixel standard conversion events
+  if (typeof window !== 'undefined' && typeof window.fbq === 'function') {
+    if (eventName === 'lead_submitted') {
+      window.fbq('track', 'Lead', {
+        content_name: properties.source_action || 'Property Inquiry',
+        content_ids: properties.clicked_mls_number ? [properties.clicked_mls_number] : undefined,
+      });
+    } else if (eventName === 'property_view') {
+      window.fbq('track', 'ViewContent', {
+        content_type: 'product',
+        content_ids: properties.mls_number ? [properties.mls_number] : undefined,
+        content_name: properties.address || properties.neighborhood,
+        value: Number(properties.price) || undefined,
+        currency: 'CAD',
+      });
+    } else if (eventName === 'search_filter_used' && properties.filter_key === 'query') {
+      window.fbq('track', 'Search', {
+        search_string: String(properties.filter_value || ''),
+      });
+    } else {
+      window.fbq('trackCustom', eventName, payload);
+    }
   }
 
   // PostHog direct capture API (no heavy SDK bundle required in v1)
